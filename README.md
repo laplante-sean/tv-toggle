@@ -1,0 +1,3 @@
+# TV-Toggle
+
+Simple app that can automatically apply a specific layout (including setting the primary display) and then 'unapply' that layout automatically. My specific use-case it to automatically apply a specifc layout to take advantage of my 85" TV for some PC gaming but to then automatically disconnect and go back to a default layout when the TV turns off or via a right-click context menu item or steam controller input combo.

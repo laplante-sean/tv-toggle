@@ -1,0 +1,30 @@
+#include <winres.h>
+#include "app.h"
+#include "version.h"  // written by build.ps1
+
+IDI_APP ICON "..\\assets\\TvToggle.ico"
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "app.manifest"
+IDR_PACKAGE RCDATA "..\\build\\package\\TvToggle.msix"
+IDR_CERTIFICATE RCDATA "..\\build\\package\\TvToggle.cer"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "TV Toggle"
+      VALUE "ProductName", "TV Toggle"
+      VALUE "FileVersion", VERSION_TEXT
+      VALUE "ProductVersion", VERSION_TEXT
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,4 @@
+LIBRARY TvToggleMenu
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

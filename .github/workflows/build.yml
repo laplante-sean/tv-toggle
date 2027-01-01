@@ -1,0 +1,41 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to stamp on the files, such as 1.2.3
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build, check and package
+        shell: powershell
+        env:
+          VERSION: ${{ inputs.version || '0.0.0' }}
+        run: .\build.ps1 -Version $env:VERSION -Test -Installer
+
+      - name: Install, update and uninstall
+        shell: powershell
+        run: .\installer\test.ps1 -Setup (Get-Item dist\TvToggle-Setup-*.exe).FullName
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: dist/TvToggle-Setup-*.exe
+          if-no-files-found: error
