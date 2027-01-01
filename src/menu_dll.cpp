@@ -17,10 +17,9 @@ class __declspec(uuid("B5A3C1F2-6D0E-4C57-9F0B-2E7B1D84A6C9")) ToggleCommand
     : public RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerCommand, IObjectWithSite> {
 public:
     IFACEMETHODIMP GetTitle(IShellItemArray*, LPWSTR* title) override {
-        HWND popup = FindWindowW(kPopupClass, nullptr);
-        const wchar_t* text = popup && IsWindowVisible(popup) ? L"Cancel switching to TV"
-                              : IsOnDesktop(LoadTvId())       ? L"Switch back from TV"
-                                                              : L"Switch to TV";
+        const wchar_t* text = IsOnDesktop(LoadTvId()) ? L"Switch back from TV"
+                              : IsWaitingForTv()      ? L"Cancel switching to TV"
+                                                      : L"Switch to TV";
         return SHStrDupW(text, title);
     }
     IFACEMETHODIMP GetIcon(IShellItemArray*, LPWSTR* icon) override {
@@ -84,6 +83,15 @@ public:
     }
 
 private:
+    // The popup alone proves nothing: it also stays open to show that a switch failed.
+    static bool IsWaitingForTv() {
+        HWND popup = FindWindowW(kPopupClass, nullptr);
+        if (!popup || !IsWindowVisible(popup)) return false;
+        HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, kSwitchMutex);
+        if (m) CloseHandle(m);
+        return m != nullptr;
+    }
+
     static bool IsDesktop(PCWSTR path) {
         bool same = false;
         for (auto& id : {FOLDERID_Desktop, FOLDERID_PublicDesktop}) {

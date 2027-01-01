@@ -13,14 +13,14 @@
 
 Simple app that can automatically apply a specific display layout (including setting the primary display) and then 'unapply' that layout automatically.
 
-My specific use-case is to automatically apply a layout that takes advantage of my 85" TV for some PC gaming, but then automatically disconnect it and go back to the default layout when the TV turns off or when I pick the right-click menu item.
+My specific use-case is to automatically apply a layout that takes advantage of my 85" Sony TV for some PC gaming, but then automatically disconnect it and go back to the default layout when the TV turns off or when I pick the right-click menu item. This is very specific to my setup and may not work in other environments.
 
 ## Features
 
 - **Switch to the TV and back** from the Windows 11 desktop right-click menu. The TV joins the desktop as the primary display and leaves it again when you switch back.
 - **Remembers the TV's setup**, such as its resolution, refresh rate and position, and restores it next time.
 - **Switches back by itself** when the TV is turned off.
-- **Steam Controller button** (2026 model): hold it for about a second to switch to the TV. Steam Input keeps working as usual.
+- **Steam Controller button** (2026 model): hold it for about a second to switch to the TV, and again to switch back. Steam Input keeps working as usual.
 - **Sony BRAVIA network control** (optional): turn the TV on, pick its HDMI input, and turn it off when you switch back.
 
 Other TVs work too, but without network control TV Toggle can only tell whether Windows sees the TV. You may have to turn it on yourself, and it only switches back if Windows notices the TV is gone.

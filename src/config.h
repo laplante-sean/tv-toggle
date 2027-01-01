@@ -15,7 +15,7 @@ struct Config {
     bool turnOffTv = false;    // when switching back by hand
     bool backWhenOff = true;   // switch back by itself when the TV is turned off
 
-    uint32_t controllerButton = 0x10;  // Steam Controller button that switches to the TV; 0 = none
+    uint32_t controllerButton = 0x10;  // Steam Controller button that switches to the TV and back; 0 = none
 };
 
 // Folder holding the .exe (or, inside Explorer, the DLL).

@@ -500,7 +500,7 @@ void CreateControls() {
     label(idMenuStatus, L"");
     button(idMenu, L"Add");
     label(idButtonLabel, L"Steam Controller button");
-    label(idButtonHint, L"Hold it for a second.");
+    label(idButtonHint, L"Hold for a second to switch or go back.");
     list(idButton);
     label(idHelperLabel, L"Background helper");
     label(idHelperStatus, L"");

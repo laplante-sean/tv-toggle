@@ -1,6 +1,6 @@
 // The background helper. It has two jobs:
 //   - switch back to the main monitor when the TV is turned off
-//   - switch to the TV when a Steam Controller button is held
+//   - switch to the TV, or back, when a Steam Controller button is held
 // It never changes the displays itself; it starts the same "TvToggle --on / --off" as the menu does.
 //
 // When turned on in the settings it starts at sign-in and stays. Otherwise a temporary one runs only
@@ -56,7 +56,9 @@ void Watch(bool signIn) {
             controller.Stop();
             if (installed && c.controllerButton)
                 controller.Start(c.controllerButton, [tv = c.tv] {
-                    if (!IsOnDesktop(tv)) Launch(L"--on");
+                    // Not --toggle: while waiting for the TV that means "cancel", and the message saying
+                    // so is on a monitor that someone holding a controller may not be looking at.
+                    Launch(IsOnDesktop(tv) ? L"--off" : L"--on");
                 });
         }
         if (r == WAIT_OBJECT_0 + 1) controller.Rescan();
