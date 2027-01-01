@@ -19,6 +19,9 @@ constexpr int kForceButton = 10;
 constexpr int kSettingsButton = 11;
 
 constexpr DWORD kWakeMs = 30'000;          // how long to trust that our wake-up request worked
+constexpr DWORD kInputMs = 4'000;          // how long to keep trying to change the TV's input...
+constexpr DWORD kInputBootMs = 15'000;     // ...and when it has only just been turned on
+constexpr DWORD kQuietMs = 2'500;          // a TV that is on is usually ready before a message is worth showing
 constexpr DWORD kGiveUpMs = 10 * 60'000;   // don't take over the TV long after the person moved on
 
 struct Status {
@@ -33,6 +36,7 @@ struct Popup {
 };
 
 Popup popup;
+HANDLE switching;  // kSwitchMutex
 HANDLE cancelled;
 std::atomic<bool> forced;
 
@@ -71,11 +75,14 @@ bool Wake(const Config& c, TvPower power) {
     return asked;
 }
 
-// Returns once the TV is ready to be used, or false if cancelled or given up.
+// Returns once the TV is on, showing the PC's input and visible to Windows, or false if cancelled or
+// given up. The input comes before visibility: some TVs hide the PC while they show something else.
 bool WaitForTv(Config& c) {
     const ULONGLONG start = GetTickCount64();
     ULONGLONG lastWake = 0, lastSearch = 0;
     bool asked = false, wasOff = false;
+    ULONGLONG onSince = 0;
+    bool inputPending = c.hdmiPort && !c.key.empty() && !c.address.empty(), inputChanged = false;
 
     for (;;) {
         auto monitors = ListMonitors();
@@ -83,10 +90,17 @@ bool WaitForTv(Config& c) {
         // Without a network address, being visible to Windows is the best evidence available.
         TvPower power = c.address.empty() ? (tv ? TvPower::On : TvPower::NoAnswer) : QueryTvPower(c.address);
         bool on = power == TvPower::On;
-        if (tv && (on || forced)) break;
-        if (IsCancelled()) return false;
-
         ULONGLONG now = GetTickCount64(), waited = now - start;
+        if (!on) onSince = 0;
+        else if (!onSince) onSince = now;
+
+        if (on && inputPending && !forced) {
+            if (IsTvOnInput(c.address, c.key, c.hdmiPort)) inputPending = false;
+            else if (now - onSince > (wasOff ? kInputBootMs : kInputMs)) inputPending = false;  // leave it to the remote
+            else inputChanged |= SetTvInput(c.address, c.key, c.hdmiPort);
+        }
+        if (tv && ((on && !inputPending) || forced)) break;
+        if (IsCancelled()) return false;
         if (waited > kGiveUpMs) {
             Fail(L"Stopped waiting for the TV", L"It didn't turn on within 10 minutes, so nothing was changed.");
             return false;
@@ -101,7 +115,10 @@ bool WaitForTv(Config& c) {
 
         Status s;
         s.canForce = tv != nullptr;
-        if (on) {
+        if (on && inputPending) {
+            s.title = L"Switching the TV to HDMI " + std::to_wstring(c.hdmiPort);
+            s.body = L"The PC will switch over as soon as it's ready.";
+        } else if (on) {
             s.title = L"The TV is on, but Windows can't see it";
             s.body = L"Check the HDMI cable and anything between the PC and the TV. The PC will switch over when it appears.";
         } else if (asked && waited < kWakeMs) {
@@ -114,7 +131,7 @@ bool WaitForTv(Config& c) {
             s.title = L"The TV is off";
             s.body = L"Turn it on and the PC will switch over by itself.";
         }
-        Show(s);
+        if (!on || now - onSince > kQuietMs) Show(s);
 
         if (power == TvPower::NoAnswer && !c.address.empty() && (!lastSearch || now - lastSearch > 30'000)) {
             lastSearch = now;
@@ -122,13 +139,13 @@ bool WaitForTv(Config& c) {
         }
         if (!Wait(1000) && !forced) return false;
     }
-    // A TV that is still starting up drops and re-opens its HDMI link a few times.
-    return !wasOff || forced || Wait(2500);
+    // A TV that is still starting up drops and re-opens its HDMI link a few times. Changing the input
+    // can do the same once.
+    return forced || Wait(wasOff ? 2500 : inputChanged ? 1000 : 0);
 }
 
 void ToTv(Config& c) {
     if (!WaitForTv(c)) return;
-    if (c.hdmiPort && !c.key.empty()) SetTvInput(c.address, c.key, c.hdmiPort);
 
     LONG error = ERROR_NOT_FOUND;
     for (int attempt = 0; attempt < 4; ++attempt) {
@@ -227,6 +244,9 @@ LRESULT CALLBACK PopupProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         Update(*std::unique_ptr<Status>((Status*)lp));
         return 0;
     case kMsgDone:
+        // An error message may stay open for hours. It mustn't keep the helper or the next switch waiting.
+        CloseHandle(switching);
+        switching = nullptr;
         if (!popup.status.error) DestroyWindow(w);
         return 0;
     case kMsgCancel:
@@ -300,18 +320,19 @@ void CreatePopup() {
 }  // namespace
 
 int RunSwitch(Direction direction) {
-    HANDLE mutex = CreateMutexW(nullptr, TRUE, kSwitchMutex);
+    switching = CreateMutexW(nullptr, TRUE, kSwitchMutex);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         // Something is already switching. Choosing the menu item again while it waits means "never mind".
         if (direction == Direction::Toggle)
             if (HWND other = FindWindowW(kPopupClass, nullptr)) PostMessageW(other, kMsgCancel, 0, 0);
-        CloseHandle(mutex);
+        CloseHandle(switching);
         return 0;
     }
 
     Config config = LoadConfig();
+    if (HWND old = FindWindowW(kPopupClass, nullptr)) PostMessageW(old, kMsgCancel, 0, 0);  // an earlier error message
     if (config.tv.empty()) {
-        CloseHandle(mutex);
+        CloseHandle(switching);
         Launch(L"");
         return 0;
     }
@@ -334,6 +355,6 @@ int RunSwitch(Direction direction) {
     }
     SetEvent(cancelled);
     worker.join();
-    CloseHandle(mutex);
+    if (switching) CloseHandle(switching);
     return 0;
 }

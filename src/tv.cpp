@@ -160,10 +160,17 @@ bool SetTvPower(const std::wstring& address, const std::wstring& key, bool on) {
     return r && r->ok();
 }
 
+static std::string InputUri(int hdmiPort) { return "extInput:hdmi?port=" + std::to_string(hdmiPort); }
+
 bool SetTvInput(const std::wstring& address, const std::wstring& key, int hdmiPort) {
-    auto r = Call(address, L"avContent", "setPlayContent",
-                  "{\"uri\":\"extInput:hdmi?port=" + std::to_string(hdmiPort) + "\"}", key);
+    auto r = Call(address, L"avContent", "setPlayContent", "{\"uri\":\"" + InputUri(hdmiPort) + "\"}", key);
     return r && r->ok();
+}
+
+bool IsTvOnInput(const std::wstring& address, const std::wstring& key, int hdmiPort) {
+    // While an app is open the TV answers with an error, which also means "not on that input".
+    auto r = Call(address, L"avContent", "getPlayingContentInfo", "", key);
+    return r && r->ok() && Field(r->body, "uri") == InputUri(hdmiPort);
 }
 
 std::wstring ReadMac(const std::wstring& address) {

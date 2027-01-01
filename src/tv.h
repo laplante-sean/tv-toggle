@@ -23,6 +23,7 @@ TvKey CheckTvKey(const std::wstring& address, const std::wstring& key, bool* rem
 
 bool SetTvPower(const std::wstring& address, const std::wstring& key, bool on);
 bool SetTvInput(const std::wstring& address, const std::wstring& key, int hdmiPort);
+bool IsTvOnInput(const std::wstring& address, const std::wstring& key, int hdmiPort);
 
 // The hardware address is what a sleeping TV listens for. It can only be read while the TV answers.
 std::wstring ReadMac(const std::wstring& address);

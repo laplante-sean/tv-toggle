@@ -55,7 +55,8 @@ if ($NewPackage -or -not (Test-Path build\package\TvToggle.msix) -or -not (Test-
 }
 
 # Files in use can't be overwritten, but they can be renamed out of the way.
-if (Test-Path dist\TvToggle.exe) { Start-Process dist\TvToggle.exe --quit -Wait }
+$built = Join-Path $PWD 'dist\TvToggle.exe'  # an installed copy is none of our business
+if (Get-Process TvToggle -ErrorAction SilentlyContinue | Where-Object Path -eq $built) { Start-Process $built --quit -Wait }
 Remove-Item dist\*.old -Force -ErrorAction SilentlyContinue
 foreach ($file in 'TvToggle.exe', 'TvToggleMenu.dll') {
     if (Test-Path "dist\$file") {
@@ -79,6 +80,13 @@ if ($Test) {
     $flags = '/nologo', '/std:c++20', '/EHsc', '/W4', '/permissive-', '/utf-8', '/DUNICODE', '/D_UNICODE', '/DNOMINMAX', '/Fobuild\tests\'
     Invoke-Tool cl @flags /Febuild\tests\display_check.exe tests\display_check.cpp src\display.cpp user32.lib
     Invoke-Tool cl @flags /Febuild\tests\menu_check.exe tests\menu_check.cpp ole32.lib shell32.lib user32.lib
+    # These two are only built here. Run them with:
+    #   python tests\switch_check.py build\tests\switch_check.exe
+    #   python tests\helper_check.py build\tests\helper_check.exe
+    Invoke-Tool cl @flags /DWIN32_LEAN_AND_MEAN /Febuild\tests\switch_check.exe tests\switch_check.cpp src\config.cpp src\tv.cpp src\ui.cpp user32.lib gdi32.lib `
+        advapi32.lib crypt32.lib comctl32.lib uxtheme.lib dwmapi.lib gdiplus.lib winhttp.lib ws2_32.lib iphlpapi.lib
+    Invoke-Tool cl @flags /DWIN32_LEAN_AND_MEAN /Febuild\tests\helper_check.exe tests\helper_check.cpp src\config.cpp src\display.cpp src\tv.cpp user32.lib `
+        advapi32.lib crypt32.lib winhttp.lib ws2_32.lib iphlpapi.lib hid.lib
     Invoke-Tool build\tests\display_check.exe
     Invoke-Tool build\tests\menu_check.exe dist\TvToggleMenu.dll
 }
