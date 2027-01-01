@@ -9,6 +9,7 @@
   <a href="https://github.com/laplante-sean/tv-toggle/releases/latest"><img src="https://img.shields.io/github/v/release/laplante-sean/tv-toggle" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows%2011-x64-0078D4" alt="Windows 11, x64">
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" alt="C++20">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
 Simple app that can automatically apply a specific display layout (including setting the primary display) and then 'unapply' that layout automatically.
@@ -58,3 +59,7 @@ You need Visual Studio with the C++ tools and the Windows SDK, plus [Inno Setup]
 ```
 
 Pushing a tag such as `v1.2.3` builds the installer and publishes it as a GitHub release.
+
+## License
+
+[MIT](LICENSE)
